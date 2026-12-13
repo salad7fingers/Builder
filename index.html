@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bazaar HTML Builder</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b0b;color:#eee;font:14px Arial,sans-serif;color-scheme:dark}
+header{padding:14px 20px;border-bottom:1px solid #2a2a2a;color:#999}
+h1{display:inline;margin:0 12px 0 0;color:#ff1744;font-size:20px;letter-spacing:2px}
+h2{color:#ff1744;font-size:15px;margin:0 0 12px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px}
+section{background:#141414;border:1px solid #2a2a2a;border-radius:6px;padding:12px;margin-bottom:14px;min-width:0}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label{display:block;font-size:12px;color:#999}
+input,textarea{width:100%;margin-top:3px;padding:7px;background:#0b0b0b;color:#fff;border:1px solid #333;border-radius:4px;font:inherit}
+.wide{grid-column:1/-1}
+button{background:none;color:#ff1744;border:1px solid #ff1744;border-radius:4px;padding:8px 14px;cursor:pointer}
+#code{height:120px;margin:8px 0;font:12px monospace}
+#preview{background:#000;overflow-x:auto}
+@media(max-width:800px){main,.g{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>BAZAAR HTML BUILDER</h1>Edit, copy the HTML, then paste it into Torn’s Personalize editor in Source mode. Edits save in this browser.</header>
+<main>
+<div>
+<section><h2>Top section</h2><div class="g" id="top"></div></section>
+<section><h2>Link buttons</h2><div class="g" id="links"></div></section>
+<section><h2>Weapons</h2><div class="g" id="weps"></div></section>
+<button id="reset">Reset everything</button>
+</div>
+<div>
+<section><h2>Live preview</h2><div id="preview"></div></section>
+<section><h2>Your HTML</h2><button id="copy">Copy HTML</button><textarea id="code" readonly></textarea></section>
+</div>
+</main>
+<script>
+const FIELDS={
+top:[['title','Bazaar title','BUYING & SELLING'],['amount','Amount line (green)','5.3M BB'],['icon','Buying icon/text','$$'],['headline','Buying headline','UP TO 100% MV'],['lines','Buying lines (one per line)','FHCs\nPlushies\nEcans and Epacks',1],['hours','Active hours','08:00 - 23:00'],['hoursNote','Active hours note','Phone notifications turned on!'],['trading','Trading','MUG FREE'],['tradingNote','Trading note','Discount available in direct trades!'],['prices','Prices','NEGOTIABLE'],['pricesNote','Prices note','Always open for offers and barter!']],
+links:[['priceUrl','Price list (paste your forum thread)','',0,1],['profileUrl','My profile','https://www.torn.com/profiles.php?XID=3331448',0,1],['tradeUrl','Trade me','https://www.torn.com/trade.php#step=start&userID=3331448',0,1],['bazaarUrl','My bazaar','https://www.torn.com/bazaar.php?userId=3331448#/',0,1]],
+weps:[['list','One per line: Name | Damage | Accuracy | Quality | Bonus | Price','Kodachi | 70.06 | 60.74 | 127.98% | Bleed 25% | $450,000,000',1,1]]
+};
+const KEY='bazaar-builder', all=Object.values(FIELDS).flat(), data={};
+let saved={};
+try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+for(const [group,fields] of Object.entries(FIELDS))for(const [id,text,def,multi,wide] of fields){
+  const l=document.createElement('label'), i=document.createElement(multi?'textarea':'input');
+  if(multi){i.rows=4}
+  if(multi||wide)l.className='wide';
+  i.id=id; i.value=data[id]=saved[id]??def;
+  i.oninput=()=>{data[id]=i.value;render();try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
+  l.append(text,i); document.getElementById(group).append(l);
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const div=(style,text)=>`<div style="${style}">${text}</div>`;
+const red='color:#ff1744;font-weight:bold;letter-spacing:2px;text-shadow:0 0 8px #ff1744;';
+const small='color:#999;font-size:11px;letter-spacing:1px;';
+const box='border:1px solid #333;background:#111;border-radius:6px;padding:12px;margin:8px 0;';
+const btn=(url,text)=>/^https?:\/\//i.test(url)?div('margin:8px',`<a href="${esc(url)}" style="display:inline-block;border:1px solid #ff1744;color:#ff1744;padding:6px 14px;text-decoration:none">${text}</a>`):'';
+const panel=(name,url,label,value,note)=>div(box,div(small,name)+btn(data[url],label)+div(red+'font-size:20px',esc(data[value]))+div('font-size:12px',esc(data[note])));
+function html(){
+  const rows=data.list.split('\n').filter(r=>r.trim()).map(r=>'<tr>'+Array.from({length:6},(_,n)=>`<td style="padding:4px;border-bottom:1px solid #222;${n==5?'color:#39ff14;font-weight:bold;':''}">${esc((r.split('|')[n]||'').trim())}</td>`).join('')+'</tr>').join('');
+  return div('background:#000;color:#fff;text-align:center;font-family:Arial,sans-serif;padding:12px',
+    div(red+'font-size:30px',esc(data.title))+
+    div('color:#39ff14;font-weight:bold;font-size:24px;text-shadow:0 0 8px #39ff14',esc(data.amount))+
+    div(box,div(red+'font-size:32px',esc(data.icon))+div(small,'CURRENTLY BUYING')+btn(data.priceUrl,'PRICE LIST')+div(red+'font-size:22px',esc(data.headline))+div('line-height:1.6;font-weight:bold',esc(data.lines).replace(/\n/g,'<br>')))+
+    panel('ACTIVE HOURS TCT','profileUrl','MY PROFILE','hours','hoursNote')+
+    panel('TRADING','tradeUrl','TRADE ME','trading','tradingNote')+
+    panel('PRICES','bazaarUrl','MY BAZAAR','prices','pricesNote')+
+    (rows?div(box+red+'font-size:18px','WEAPONS')+`<table style="width:100%;border-collapse:collapse;font-size:12px;color:#fff"><tr style="color:#ff1744">${['Weapon','Dmg','Acc','Quality','Bonus','Price'].map(h=>`<th style="padding:4px">${h}</th>`).join('')}</tr>${rows}</table>`:''));
+}
+function render(){const out=html();document.getElementById('preview').innerHTML=out;document.getElementById('code').value=out}
+document.getElementById('copy').onclick=async e=>{
+  const c=document.getElementById('code');
+  try{await navigator.clipboard.writeText(c.value);e.target.textContent='Copied'}catch(x){c.select();e.target.textContent='Press Ctrl+C to copy'}
+  setTimeout(()=>e.target.textContent='Copy HTML',2000);
+};
+const reset=document.getElementById('reset');
+reset.onclick=()=>{
+  if(reset.dataset.sure){all.forEach(([id,,def])=>document.getElementById(id).value=data[id]=def);try{localStorage.removeItem(KEY)}catch(e){}render();delete reset.dataset.sure;reset.textContent='Reset everything'}
+  else{reset.dataset.sure=1;reset.textContent='Click again to erase your edits'}
+};
+render();
+</script>
+</body>
+</html>
