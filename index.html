@@ -27,6 +27,7 @@ button{background:none;color:#ff1744;border:1px solid #ff1744;border-radius:4px;
 <main>
 <div>
 <section><h2>Top section</h2><div class="g" id="top"></div></section>
+<section><h2>Colors</h2><div class="g" id="colors"></div></section>
 <section><h2>Link buttons</h2><div class="g" id="links"></div></section>
 <section><h2>Weapons</h2><div class="g" id="weps"></div></section>
 <button id="reset">Reset everything</button>
@@ -38,6 +39,7 @@ button{background:none;color:#ff1744;border:1px solid #ff1744;border-radius:4px;
 </main>
 <script>
 const FIELDS={
+colors:[['accent','Titles and buttons','#ff1744'],['green','Amount and prices','#39ff14'],['bg','Background','#000000'],['boxBg','Boxes','#111111']],
 top:[['title','Bazaar title','BUYING & SELLING'],['amount','Amount line (green)','5.3M BB'],['icon','Buying icon/text','$$'],['headline','Buying headline','UP TO 100% MV'],['lines','Buying lines (one per line)','FHCs\nPlushies\nEcans and Epacks',1],['hours','Active hours','08:00 - 23:00'],['hoursNote','Active hours note','Phone notifications turned on!'],['trading','Trading','MUG FREE'],['tradingNote','Trading note','Discount available in direct trades!'],['prices','Prices','NEGOTIABLE'],['pricesNote','Prices note','Always open for offers and barter!']],
 links:[['priceUrl','Price list (paste your forum thread)','',0,1],['profileUrl','My profile','https://www.torn.com/profiles.php?XID=3331448',0,1],['tradeUrl','Trade me','https://www.torn.com/trade.php#step=start&userID=3331448',0,1],['bazaarUrl','My bazaar','https://www.torn.com/bazaar.php?userId=3331448#/',0,1]],
 weps:[['list','One per line: Name | Damage | Accuracy | Quality | Bonus | Price','Kodachi | 70.06 | 60.74 | 127.98% | Bleed 25% | $450,000,000',1,1]]
@@ -49,6 +51,7 @@ for(const [group,fields] of Object.entries(FIELDS))for(const [id,text,def,multi,
   const l=document.createElement('label'), i=document.createElement(multi?'textarea':'input');
   if(multi){i.rows=4}
   if(multi||wide)l.className='wide';
+  if(group==='colors'){i.type='color';i.style.height='40px'}
   i.id=id; i.value=data[id]=saved[id]??def;
   i.oninput=()=>{data[id]=i.value;render();try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
   l.append(text,i); document.getElementById(group).append(l);
@@ -71,7 +74,11 @@ function html(){
     panel('PRICES','bazaarUrl','MY BAZAAR','prices','pricesNote')+
     (rows?div(box+red+'font-size:18px','WEAPONS')+`<table style="width:100%;border-collapse:collapse;font-size:12px;color:#fff"><tr style="color:#ff1744">${['Weapon','Dmg','Acc','Quality','Bonus','Price'].map(h=>`<th style="padding:4px">${h}</th>`).join('')}</tr>${rows}</table>`:''));
 }
-function render(){const out=html();document.getElementById('preview').innerHTML=out;document.getElementById('code').value=out}
+function recolor(out){
+  const map={'#ff1744':data.accent,'#39ff14':data.green,'#000':data.bg,'#111':data.boxBg};
+  return out.replace(/style="[^"]*"/g,s=>s.replace(/#ff1744|#39ff14|#000|#111/g,m=>map[m]));
+}
+function render(){const out=recolor(html());document.getElementById('preview').innerHTML=out;document.getElementById('code').value=out}
 document.getElementById('copy').onclick=async e=>{
   const c=document.getElementById('code');
   try{await navigator.clipboard.writeText(c.value);e.target.textContent='Copied'}catch(x){c.select();e.target.textContent='Press Ctrl+C to copy'}
